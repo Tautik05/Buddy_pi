@@ -1,0 +1,137 @@
+SURVEILLANCE MODULE — USAGE GUIDE
+==================================
+
+INSTALLATION
+------------
+pip install mediapipe opencv-python numpy
+
+
+BASIC USAGE (any camera source)
+--------------------------------
+
+    import cv2
+    from surveillance import PoseEngine, EventDetector, EventType
+
+    engine   = PoseEngine()
+    detector = EventDetector()
+
+    cap = cv2.VideoCapture(0)  # or any video source
+
+    while True:
+        ret, frame = cap.read()
+        if not ret:
+            break
+
+        pose_data = engine.process(frame)
+        face_data = engine.process_face(frame)      # optional, needed for EYES_CLOSED
+        events    = detector.update(pose_data, face_data)
+
+        for event in events:
+            print(f"[{event.event_type.value}] {event.description} ({event.confidence:.0%})")
+
+    cap.release()
+    engine.close()
+
+
+FILTER SPECIFIC EVENTS
+-----------------------
+
+    for event in events:
+        if event.event_type == EventType.FALL:
+            print("FALL DETECTED — call emergency services")
+
+        if event.event_type == EventType.HAND_ON_CHEST:
+            print("Possible heart attack!")
+
+        if event.event_type == EventType.EYES_CLOSED:
+            print(f"Eyes closed for {event.extra['closed_seconds']}s")
+
+
+USE WITH PI CAMERA STREAM (or any frame source)
+------------------------------------------------
+
+    # frame can come from anywhere — Pi camera, RTSP stream, video file
+    frame = get_frame_from_pi_camera()
+
+    pose_data = engine.process(frame)
+    events    = detector.update(pose_data)
+
+
+CUSTOM THRESHOLDS
+-----------------
+
+    detector = EventDetector(
+        inactivity_threshold=15.0,   # seconds before inactivity fires (default 10)
+        cooldown=3.0,                # seconds between same event firing again (default 5)
+        eye_closed_threshold=0.20,   # EAR value below which eye is "closed" (default 0.18)
+        eye_closed_seconds=3.0,      # how long eyes must stay closed (default 2.5)
+    )
+
+    engine = PoseEngine(
+        model_complexity=0,          # 0=fast, 1=balanced, 2=accurate (default 1)
+        min_detection_confidence=0.4,
+        min_tracking_confidence=0.4,
+    )
+
+
+INTEGRATE WITH SMS ALERT (sms_service module)
+---------------------------------------------
+
+    from surveillance import PoseEngine, EventDetector, EventType
+    from sms_service import trigger_emergency_sms
+
+    HIGH_PRIORITY = {
+        EventType.FALL,
+        EventType.HAND_ON_CHEST,
+        EventType.PERSON_DOWN,
+        EventType.EYES_CLOSED,
+        EventType.TREMBLING,
+    }
+
+    for event in events:
+        if event.event_type in HIGH_PRIORITY:
+            trigger_emergency_sms(event.description)
+
+
+ACCESS EVENT DETAILS
+--------------------
+
+    for event in events:
+        print(event.event_type)      # EventType enum
+        print(event.description)     # human-readable string
+        print(event.confidence)      # float 0.0 - 1.0
+        print(event.timestamp)       # unix timestamp
+        print(event.extra)           # dict with extra metrics
+
+
+MODULE STRUCTURE
+----------------
+
+    surveillance/
+    ├── __init__.py         — public API
+    ├── models.py           — PoseData, FaceData, SurveillanceEvent, EventType
+    ├── pose_engine.py      — MediaPipe pose + face mesh extraction
+    ├── event_detector.py   — all detection rules
+    └── server.py           — FastAPI server (webcam + detection + HTTP endpoints)
+
+
+RUN THE SURVEILLANCE SERVER
+---------------------------
+
+    cd Buddy_PC/surveillance/
+    python server.py
+
+    Endpoints:
+      GET /health   — liveness check
+      GET /latest   — poll latest events (JSON)
+      GET /stream   — SSE event stream
+
+
+RUN THE WEBCAM TEST
+-------------------
+
+    cd Buddy_PC/
+    python test_surveillance.py
+
+    Press Q to quit.
+    Events appear on screen and are printed to terminal.

@@ -1,0 +1,69 @@
+SURVEILLANCE MODULE — DETECTED EVENTS
+======================================
+
+1. FALL
+   Trigger : Sudden rapid downward movement of the head/nose across frames
+   Use case: Elderly fall detection, fainting
+
+2. PERSON_DOWN
+   Trigger : Shoulders and hips at nearly the same vertical level (horizontal torso)
+   Use case: Person lying unconscious on the floor
+
+3. HAND_ON_CHEST
+   Trigger : One or both wrists inside the chest bounding box (shoulder to mid-torso)
+   Use case: Heart attack, chest pain, cardiac emergency
+
+4. HANDS_RAISED
+   Trigger : Both wrists raised above shoulder level
+   Use case: Distress signal, threat, robbery
+
+5. COVERING_FACE
+   Trigger : One or both wrists near the nose/face region
+   Use case: Crying, distress, hiding face in fear
+
+6. CLUTCHING_STOMACH
+   Trigger : One or both wrists in the stomach zone (below chest, above hips)
+   Use case: Abdominal pain, appendicitis, nausea
+
+7. HUNCHING
+   Trigger : Compressed torso height + nose barely above shoulder line
+   Use case: Pain, discomfort, severe fatigue
+
+8. CROUCHING
+   Trigger : Knees at nearly the same height as hips
+   Use case: Child hiding, person cowering in fear or distress
+
+9. HEAD_DROOPING
+   Trigger : Nose drops below the shoulder line
+   Use case: Fainting, falling asleep, loss of consciousness
+
+10. HEAD_TILT
+    Trigger : Nose significantly offset from ear midpoint OR ears at very different heights
+    Use case: Stroke sign, neck injury, neurological event
+
+11. TREMBLING
+    Trigger : Rapid direction reversals in wrist movement with low amplitude
+    Use case: Seizure, shock, Parkinson's tremor
+
+12. EYES_CLOSED  (requires Face Mesh)
+    Trigger : Both eyes closed (Eye Aspect Ratio below threshold) for 2.5+ seconds
+    Use case: Drowsiness, unconsciousness, microsleep
+
+13. PROLONGED_INACTIVITY
+    Trigger : No significant body movement detected for 10+ seconds
+    Use case: Elderly unresponsive, child not moving, person collapsed
+
+
+SEVERITY LEVELS
+===============
+RED    — FALL, PERSON_DOWN, HAND_ON_CHEST, EYES_CLOSED, HEAD_DROOPING, TREMBLING, HEAD_TILT
+ORANGE — HANDS_RAISED, PROLONGED_INACTIVITY, COVERING_FACE
+YELLOW — CLUTCHING_STOMACH, HUNCHING, CROUCHING
+
+
+NOTES
+=====
+- All pose detections use MediaPipe Pose (33 landmarks)
+- Eye detection uses MediaPipe Face Mesh (468 landmarks, refine_landmarks=True)
+- All detections are camera-agnostic — works with webcam, Pi camera, or any frame source
+- Each event has a cooldown (default 5s) to prevent repeated firing

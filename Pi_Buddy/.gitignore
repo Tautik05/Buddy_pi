@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# Environment
+pi_services/.env
+*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Camera/Test files
+*.jpg
+*.png
+*.mp4
+*.wav
+test.*
+pi_services/pi_runtime/buddy_update_integrated_response_watch_copy.py
